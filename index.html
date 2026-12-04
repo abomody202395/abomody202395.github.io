@@ -144,15 +144,16 @@ const now=()=>new Date().toISOString();
 
 $('cats').innerHTML=CATS.map((c,i)=>`<label><input type="radio" name="cat" value="${c}" ${i?'':'checked'}><span>${c}</span></label>`).join('');
 function subs(){const m=new Map();items.filter(i=>!i.deleted&&i.note).sort((a,b)=>a.updated_at.localeCompare(b.updated_at)).forEach(i=>m.set(i.note,i.category));return m}
-$('note').addEventListener('input',()=>{const c=subs().get($('note').value.trim());if(c){const r=document.querySelector('[name=cat][value="'+c+'"]');if(r)r.checked=true;chk()}});
+$('note').addEventListener('input',()=>{autoNote=false;const c=subs().get($('note').value.trim());if(c){const r=document.querySelector('[name=cat][value="'+c+'"]');if(r)r.checked=true;chk()}});
 const dmy=iso=>{if(!iso)return'';const p=iso.split('-');return p[2]+'/'+p[1]+'/'+p[0]};
 const toISO=t=>{const m=String(t).trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);if(!m)return'';let d=+m[1],mo=+m[2],y=+m[3];if(y<100)y+=2000;if(mo<1||mo>12||d<1||d>31)return'';const dt=new Date(y,mo-1,d);if(dt.getMonth()!==mo-1||dt.getDate()!==d)return'';return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')};
 $('date').addEventListener('change',()=>{$('date_txt').value=dmy($('date').value)});
 $('date_txt').addEventListener('input',()=>{const iso=toISO($('date_txt').value);if(iso)$('date').value=iso});
 $('date_pick').onclick=()=>{const d=$('date');try{d.showPicker()}catch(e){d.click()}};
-$('add').onclick=()=>{$('subs').innerHTML=[...subs().keys()].reverse().map(k=>'<option value="'+esc(k)+'">').join('');$('f').reset();chk();$('date').value=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);$('date_txt').value=dmy($('date').value);$('dlg').showModal();setTimeout(()=>$('amount').focus(),50)};
+$('add').onclick=()=>{$('subs').innerHTML=[...subs().keys()].reverse().map(k=>'<option value="'+esc(k)+'">').join('');$('f').reset();autoNote=false;chk();$('date').value=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);$('date_txt').value=dmy($('date').value);$('dlg').showModal();setTimeout(()=>$('amount').focus(),50)};
 function chk(){$('other').style.display=document.querySelector('[name=cat]:checked').value==='اخري'?'block':'none'}
-$('cats').addEventListener('change',()=>{const c=document.querySelector('[name=cat]:checked').value;if(!$('note').value.trim()&&c!=='اخري')$('note').value=c;chk()});
+let autoNote=false;
+$('cats').addEventListener('change',()=>{const c=document.querySelector('[name=cat]:checked').value,n=$('note');if(!n.value.trim()||autoNote){if(c==='اخري'){n.value='';autoNote=false}else{n.value=c;autoNote=true}}chk()});
 $('cancel').onclick=()=>$('dlg').close();
 $('f').onsubmit=(ev)=>{
   const iso=toISO($('date_txt').value)||$('date').value;
