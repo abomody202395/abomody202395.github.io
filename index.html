@@ -10,8 +10,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="مصاريف">
-<title>مصروفات بيتنا</title>
+<meta name="apple-mobile-web-app-title" content="احسب مصاريف بيتك">
+<title>احسب مصاريف بيتك</title>
 <style>
 :root{--b:#1877f2;--bg:#f0f2f5;--card:#fff;--t:#050505;--m:#65676b;--l:#e4e6eb;--top:#fff;--soft:#e7f3ff;--danger:#e41e3f;--shadow:rgba(0,0,0,.12)}
 @media (prefers-color-scheme: dark){:root{--b:#4a9eff;--bg:#18191a;--card:#242526;--t:#e4e6eb;--m:#b0b3b8;--l:#3a3b3c;--top:#242526;--soft:#233a57;--danger:#ff7b8a;--shadow:rgba(0,0,0,.5)}}
@@ -52,7 +52,7 @@ input,select{width:100%;padding:12px;font-size:16px;border:1px solid var(--l);bo
 </style>
 </head>
 <body>
-<div class="top"><h1>مصروفات بيتنا</h1>
+<div class="top"><h1>احسب مصاريف بيتك</h1>
 <div class="mon"><button id="next">‹</button><b id="mlabel"></b><button id="prev">›</button></div></div>
 <main>
 <section class="view on" id="v_home">
@@ -84,6 +84,9 @@ input,select{width:100%;padding:12px;font-size:16px;border:1px solid var(--l);bo
 <label>كود البيت (نفس الكود على التليفونين)</label><input id="s_house" dir="ltr">
 <label>Supabase URL (اختياري للمزامنة)</label><input id="s_url" dir="ltr" placeholder="https://xxxx.supabase.co">
 <label>Supabase anon key</label><input id="s_key" dir="ltr">
+<label>نسخة احتياطية (لنقل البيانات لتليفون تاني أو للتطبيق)</label>
+<textarea id="bk" dir="ltr" rows="3" style="width:100%;box-sizing:border-box;font-size:12px" placeholder="اضغط تصدير هنا، وفي التطبيق التاني الصق النص واضغط استيراد"></textarea>
+<div class="btns"><button type="button" class="s" id="bk_exp">تصدير</button><button type="button" class="p" id="bk_imp">استيراد</button></div>
 <div class="btns"><button type="button" class="s" id="s_cancel">إلغاء</button><button class="p" type="submit">حفظ</button></div>
 </form></dialog>
 <script>
@@ -181,6 +184,8 @@ const openSet=()=>{const c=cfg();$('s_house').value=c.house||'';$('s_url').value
 $('tabset').onclick=openSet;
 $('s_cancel').onclick=()=>$('set').close();
 $('sf').onsubmit=()=>{saveCfg({house:$('s_house').value.trim(),url:$('s_url').value.trim(),key:$('s_key').value.trim()});items.forEach(i=>i.dirty=true);store();sync()};
+$('bk_exp').onclick=()=>{$('bk').value=JSON.stringify({app:'masrofy',items:items,inc:incs()});$('bk').select();try{document.execCommand('copy')}catch(e){}alert('النسخة اتنسخت. الصقها في التطبيق التاني')};
+$('bk_imp').onclick=()=>{let o=null;try{o=JSON.parse($('bk').value)}catch(e){}if(!o||!Array.isArray(o.items))return alert('النص مش صح');const m={};items.forEach(i=>m[i.id]=i);let n=0;o.items.forEach(i=>{if(!i||!i.id||!i.spent_on)return;const c=m[i.id];if(!c||String(i.updated_at||'')>=String(c.updated_at||'')){m[i.id]=i;n++}});items=Object.values(m);const a=incs();Object.keys(o.inc||{}).forEach(k=>{if(!a[k]||!Object.keys(a[k]).length)a[k]=o.inc[k]});localStorage.setItem('inc',JSON.stringify(a));store();render();alert('اتضاف '+n+' مصروف')};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 setInterval(sync,20000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
