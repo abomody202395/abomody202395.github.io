@@ -28,6 +28,7 @@ h2{font-size:17px;margin:0 0 10px;font-weight:700}
 .row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--l)}.row:last-child{border:0}
 .row small{color:var(--m);display:block}.amt{font-weight:700;direction:ltr}
 .row button{background:none;border:0;color:#e41e3f;font-size:13px;margin-inline-start:8px}
+.dt{display:flex;gap:8px;align-items:center}.dt #date{position:absolute;width:0;height:0;opacity:0;pointer-events:none;border:0;padding:0}.dt #date_pick{background:var(--l);border:0;border-radius:10px;width:48px;height:46px;font-size:18px;flex:0 0 auto}
 dialog{border:0;border-radius:14px;padding:18px;width:min(92vw,420px)}dialog::backdrop{background:rgba(0,0,0,.45)}
 label{display:block;font-size:13px;color:var(--m);margin:10px 0 4px}
 input,select{width:100%;padding:12px;font-size:16px;border:1px solid var(--l);border-radius:10px;background:var(--bg);font-family:inherit}
@@ -74,7 +75,7 @@ input,select{width:100%;padding:12px;font-size:16px;border:1px solid var(--l);bo
 <label>المبلغ</label><input id="amount" type="number" inputmode="decimal" step="any" min="0" required>
 <label>الموضوع (اكتب أو اختار من اللي كتبته قبل كده)</label><input id="note" maxlength="80" list="subs" autocomplete="off" placeholder="مثلا: أكل من برا" required><datalist id="subs"></datalist>
 <label>الفئة</label><div class="cats" id="cats"></div><input id="other" placeholder="اكتب هي إيه" style="display:none;margin-top:8px" maxlength="40">
-<label>التاريخ</label><input id="date" type="date" required>
+<label>التاريخ (يوم/شهر/سنة)</label><div class="dt"><input id="date_txt" type="text" inputmode="numeric" placeholder="05/12/2026" maxlength="10" autocomplete="off" required><button type="button" id="date_pick" aria-label="اختيار من التقويم">📅</button><input id="date" type="date" tabindex="-1" aria-hidden="true"></div>
 <div class="btns"><button type="button" class="s" id="cancel">إلغاء</button><button class="p" type="submit">حفظ</button></div>
 </form></dialog>
 <dialog id="set"><form method="dialog" id="sf">
@@ -114,7 +115,7 @@ function render(){
   $('bycat').innerHTML=Object.entries(by).filter(([c,v])=>v>0||CATS.includes(c)).map(([c,v])=>`<div class="bar"><span class="n">${c}</span><span class="b"><i style="width:${v/mx*100}%"></i></span><span class="v">${fmt(v)}</span></div>`).join('');
   const days={};cur.forEach(i=>(days[i.spent_on]=days[i.spent_on]||[]).push(i));
   $('lt').textContent='مصروفات '+view.toLocaleDateString('ar-EG',{month:'long',year:'numeric'});
-  $('list').innerHTML=Object.keys(days).sort().map(d=>{const a=days[d],sum=a.reduce((x,i)=>x+Number(i.amount),0);return `<div class="day"><span>يوم ${Number(d.slice(8)).toLocaleString('ar-EG')}</span><span>${fmt(sum)}</span></div>`+a.sort((x,y)=>x.updated_at.localeCompare(y.updated_at)).map(i=>`<div class="row"><div>${esc(i.note)}<small>${esc(i.category)}</small></div><div><span class="amt">${fmt(i.amount)}</span><button data-d="${i.id}">حذف</button></div></div>`).join('')}).join('')||'<div class="empty">مفيش مصاريف الشهر ده</div>';
+  $('list').innerHTML=Object.keys(days).sort().map(d=>{const a=days[d],sum=a.reduce((x,i)=>x+Number(i.amount),0);return `<div class="day"><span>${dmy(d)}</span><span>${fmt(sum)}</span></div>`+a.sort((x,y)=>x.updated_at.localeCompare(y.updated_at)).map(i=>`<div class="row"><div>${esc(i.note)}<small>${esc(i.category)}</small></div><div><span class="amt">${fmt(i.amount)}</span><button data-d="${i.id}">حذف</button></div></div>`).join('')}).join('')||'<div class="empty">مفيش مصاريف الشهر ده</div>';
 }
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const stat=t=>$('status').textContent=t;
@@ -144,12 +145,19 @@ const now=()=>new Date().toISOString();
 $('cats').innerHTML=CATS.map((c,i)=>`<label><input type="radio" name="cat" value="${c}" ${i?'':'checked'}><span>${c}</span></label>`).join('');
 function subs(){const m=new Map();items.filter(i=>!i.deleted&&i.note).sort((a,b)=>a.updated_at.localeCompare(b.updated_at)).forEach(i=>m.set(i.note,i.category));return m}
 $('note').addEventListener('input',()=>{const c=subs().get($('note').value.trim());if(c){const r=document.querySelector('[name=cat][value="'+c+'"]');if(r)r.checked=true;chk()}});
-$('add').onclick=()=>{$('subs').innerHTML=[...subs().keys()].reverse().map(k=>'<option value="'+esc(k)+'">').join('');$('f').reset();chk();$('date').value=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);$('dlg').showModal();setTimeout(()=>$('amount').focus(),50)};
+const dmy=iso=>{if(!iso)return'';const p=iso.split('-');return p[2]+'/'+p[1]+'/'+p[0]};
+const toISO=t=>{const m=String(t).trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);if(!m)return'';let d=+m[1],mo=+m[2],y=+m[3];if(y<100)y+=2000;if(mo<1||mo>12||d<1||d>31)return'';const dt=new Date(y,mo-1,d);if(dt.getMonth()!==mo-1||dt.getDate()!==d)return'';return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')};
+$('date').addEventListener('change',()=>{$('date_txt').value=dmy($('date').value)});
+$('date_txt').addEventListener('input',()=>{const iso=toISO($('date_txt').value);if(iso)$('date').value=iso});
+$('date_pick').onclick=()=>{const d=$('date');try{d.showPicker()}catch(e){d.click()}};
+$('add').onclick=()=>{$('subs').innerHTML=[...subs().keys()].reverse().map(k=>'<option value="'+esc(k)+'">').join('');$('f').reset();chk();$('date').value=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);$('date_txt').value=dmy($('date').value);$('dlg').showModal();setTimeout(()=>$('amount').focus(),50)};
 function chk(){$('other').style.display=document.querySelector('[name=cat]:checked').value==='اخري'?'block':'none'}
-$('cats').addEventListener('change',chk);
+$('cats').addEventListener('change',()=>{const c=document.querySelector('[name=cat]:checked').value;if(!$('note').value.trim()&&c!=='اخري')$('note').value=c;chk()});
 $('cancel').onclick=()=>$('dlg').close();
-$('f').onsubmit=()=>{
-  const i={id:uid(),amount:parseFloat($('amount').value),category:document.querySelector('[name=cat]:checked').value,spent_on:$('date').value,note:$('note').value.trim()+(document.querySelector('[name=cat]:checked').value==='اخري'&&$('other').value.trim()?' · '+$('other').value.trim():''),who:'',deleted:false,updated_at:now(),dirty:true};
+$('f').onsubmit=(ev)=>{
+  const iso=toISO($('date_txt').value)||$('date').value;
+  if(!iso){ev.preventDefault();alert('اكتب التاريخ بالشكل يوم/شهر/سنة، مثال 05/12/2026');return}
+  const i={id:uid(),amount:parseFloat($('amount').value),category:document.querySelector('[name=cat]:checked').value,spent_on:iso,note:$('note').value.trim()+(document.querySelector('[name=cat]:checked').value==='اخري'&&$('other').value.trim()?' · '+$('other').value.trim():''),who:'',deleted:false,updated_at:now(),dirty:true};
   if(!(i.amount>=0))return;
   
   items.push(i);store();render();sync();
