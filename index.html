@@ -57,9 +57,7 @@ input,select{width:100%;padding:12px;font-size:16px;border:1px solid var(--l);bo
 <main>
 <section class="view on" id="v_home">
 <div class="card"><h2>الدخل الشهري</h2>
-<div class="incrow"><div class="inc"><label>١٥ - حافز</label><input class="incin" data-k="d15" type="number" inputmode="decimal" placeholder="0"></div>
-<div class="inc"><label>١٨ - مرتب الجيش</label><input class="incin" data-k="d18" type="number" inputmode="decimal" placeholder="0"></div>
-<div class="inc"><label>٢٥ - حافز ومرتب</label><input class="incin" data-k="d25" type="number" inputmode="decimal" placeholder="0"></div></div>
+<div class="inc"><label>اكتب دخل الشهر</label><input id="inc1" type="number" inputmode="decimal" step="any" min="0" placeholder="0"></div>
 <div class="ro"><label>إجمالي الدخل</label><input id="inctot" readonly value="0"></div>
 <div class="ro"><label>المتبقي</label><input id="rem" readonly value="0"></div></div>
 <div class="card tap" id="chart"><h2>حسب الفئة</h2><div id="bycat"></div><div class="hint">اضغط لعرض المصروفات بالتاريخ</div></div>
@@ -91,6 +89,7 @@ input,select{width:100%;padding:12px;font-size:16px;border:1px solid var(--l);bo
 <script>
 const CATS=['الإيجار والفواتير','جمعية','حضانة مودي','دروس مودي','مواصلات الشغل','لحوم / فراخ','سوق','طلبات منزلية','كشف دكتور','أدوية','مواصلات مشاوير','اخري'];
 const $=id=>document.getElementById(id);
+const OTHER=CATS[CATS.length-1];
 const cfg=()=>JSON.parse(localStorage.getItem('cfg')||'{}');
 const saveCfg=c=>localStorage.setItem('cfg',JSON.stringify(c));
 let items=JSON.parse(localStorage.getItem('items')||'[]'); // includes unsynced
@@ -104,8 +103,9 @@ const H=()=>{const c=cfg();return{apikey:c.key,Authorization:'Bearer '+c.key,'Co
 const base=()=>cfg().url.replace(/\/$/,'')+'/rest/v1/expenses';
 
 const incs=()=>JSON.parse(localStorage.getItem('inc')||'{}');
-function renderInc(tot){const m=incs()[key(view)]||{};let t=0;document.querySelectorAll('.incin').forEach(e=>{const v=m[e.dataset.k];if(document.activeElement!==e)e.value=v??'';t+=Number(v||0)});$('inctot').value=fmt(t);$('rem').value=fmt(t-tot);$('rem').classList.toggle('neg',(t-tot)<0)}
-document.addEventListener('input',e=>{if(!e.target.classList.contains('incin'))return;const a=incs(),k=key(view);a[k]=a[k]||{};a[k][e.target.dataset.k]=e.target.value;localStorage.setItem('inc',JSON.stringify(a));render()});
+function monthInc(k){const m=incs()[k]||{};if(m.d!==undefined&&m.d!=='')return Number(m.d)||0;return Number(m.d15||0)+Number(m.d18||0)+Number(m.d25||0)}
+function renderInc(tot){const k=key(view),inc=monthInc(k),el=$('inc1');if(document.activeElement!==el)el.value=inc?String(inc):'';$('inctot').value=fmt(inc);$('rem').value=fmt(inc-tot);$('rem').classList.toggle('neg',(inc-tot)<0)}
+$('inc1').addEventListener('input',e=>{const a=incs(),k=key(view);a[k]=a[k]||{};a[k].d=e.target.value;delete a[k].d15;delete a[k].d18;delete a[k].d25;localStorage.setItem('inc',JSON.stringify(a));render()});
 function render(){
   const k=key(view);
   const cur=items.filter(i=>!i.deleted&&ym(i.spent_on)===k);
@@ -152,8 +152,8 @@ $('date').addEventListener('change',()=>{$('date_txt').value=dmy($('date').value
 $('date_txt').addEventListener('input',()=>{const iso=toISO($('date_txt').value);if(iso)$('date').value=iso});
 $('date_pick').onclick=()=>{const d=$('date');try{d.showPicker()}catch(e){d.click()}};
 $('add').onclick=()=>{$('f').reset();chk();$('date').value=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);$('date_txt').value=dmy($('date').value);$('dlg').showModal();setTimeout(()=>$('amount').focus(),50)};
-function chk(){const c=document.querySelector('[name=cat]:checked');$('other').style.display=(c&&c.value==='اخري')?'block':'none'}
-$('cats').addEventListener('change',()=>{const el=document.querySelector('[name=cat]:checked');if(!el)return;const c=el.value;$('other').value='';$('note').value=(c==='اخري'?'':c);chk();if(c==='اخري')setTimeout(()=>$('other').focus(),50)});
+function chk(){const c=document.querySelector('[name=cat]:checked');$('other').style.display=(c&&c.value===OTHER)?'block':'none'}
+$('cats').addEventListener('change',()=>{const el=document.querySelector('[name=cat]:checked');if(!el)return;const c=el.value;$('other').value='';$('note').value=(c===OTHER?'':c);chk();if(c===OTHER)setTimeout(()=>$('other').focus(),50)});
 $('cancel').onclick=()=>$('dlg').close();
 $('f').onsubmit=(ev)=>{
   ev.preventDefault();
@@ -164,8 +164,8 @@ $('f').onsubmit=(ev)=>{
   const iso=toISO($('date_txt').value)||$('date').value;
   if(!iso){alert('اكتب التاريخ بالشكل يوم/شهر/سنة، مثال 05/12/2026');return}
   const cat=catEl.value;
-  const note=(cat==='اخري')?$('other').value.trim():cat;
-  if(!note){alert(cat==='اخري'?'اكتب إيه اللي اتصرف':'اختار الفئة الأول');return}
+  const note=(cat===OTHER)?$('other').value.trim():cat;
+  if(!note){alert(cat===OTHER?'اكتب إيه اللي اتصرف':'اختار الفئة الأول');return}
   items.push({id:uid(),amount:amount,category:cat,spent_on:iso,note:note,who:'',deleted:false,updated_at:now(),dirty:true});
   store();render();sync();
   $('dlg').close();
