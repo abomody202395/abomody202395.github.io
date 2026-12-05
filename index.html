@@ -48,14 +48,15 @@ main{padding:8px 14px 0;max-width:560px;margin:auto}
 h2{font-size:15px;margin:0;font-weight:800}
 .charthead{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px}
 .charthead em{font-style:normal;font-size:11.5px;color:var(--muted)}
-.cols{display:grid;grid-template-columns:repeat(6,1fr);column-gap:0;row-gap:16px;padding:8px 0 0}
-.col{display:flex;flex-direction:column;min-width:0;text-align:center}
-.col .bwrap{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;flex:1;min-height:44px;border-bottom:2px solid var(--line)}
-.col .v{font-size:9.5px;font-weight:800;direction:ltr;margin-bottom:4px;white-space:nowrap;overflow:hidden;max-width:100%}
-.col .stick{width:24px;border-radius:9px 9px 3px 3px;background:linear-gradient(180deg,var(--h3),var(--accent))}
-.col .v.zero{color:var(--muted);font-weight:700}
-.col .stick.zero{opacity:.45}
-.col .nm{font-size:9px;color:var(--muted);margin-top:5px;line-height:1.3;word-break:break-word;min-height:24px}
+.cols{display:flex;flex-direction:column;padding:6px 0 0}
+.hrow{display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid var(--line)}
+.hrow:last-child{border-bottom:0}
+.hname{flex:0 1 auto;max-width:44%;font-size:11.5px;font-weight:700;line-height:1.25;color:var(--ink)}
+.htrack{flex:1 1 auto;min-width:34px;height:12px;border-radius:99px;background:var(--line);overflow:hidden}
+.htrack i{display:block;height:100%;border-radius:99px;background:linear-gradient(270deg,var(--h3),var(--accent));min-width:6px}
+.htrack i.zero{opacity:.45}
+.hval{flex:0 0 auto;min-width:46px;text-align:left;font-size:11.5px;font-weight:800;direction:ltr}
+.hval.zero{color:var(--muted);font-weight:700}
 .cols .empty{width:100%;align-self:center}
 .hint{font-size:11px;color:var(--muted);text-align:center;margin-top:6px}
 .empty{color:var(--muted);text-align:center;padding:14px;font-size:13px}
@@ -230,7 +231,7 @@ function render(){
   const mx=Math.max(1,...Object.values(by));
   const ents=Object.entries(by).sort((a,b)=>b[1]-a[1]);
   const nz=ents.filter(([c,v])=>v>0);
-  $('bycat').innerHTML=ents.map(([c,v])=>`<div class="col"><div class="bwrap"><div class="v${v?'':' zero'}">${fmt(v)}</div><div class="stick${v?'':' zero'}" style="height:${v?Math.round(18+v/mx*126):18}px"></div></div><div class="nm">${esc(c)}</div></div>`).join('');
+  $('bycat').innerHTML=ents.map(([c,v])=>`<div class="hrow"><div class="hname">${esc(c)}</div><div class="htrack"><i class="${v?'':'zero'}" style="width:${v?Math.max(4,Math.round(v/mx*100)):6}%"></i></div><div class="hval${v?'':' zero'}">${fmt(v)}</div></div>`).join('');
   $('catcount').textContent=nz.length+' من '+CATS.length+' فئة فيها مصاريف';
   $('zerohint').textContent='اضغط لعرض المصروفات بالتاريخ';
   const days={};cur.forEach(i=>(days[i.spent_on]=days[i.spent_on]||[]).push(i));
