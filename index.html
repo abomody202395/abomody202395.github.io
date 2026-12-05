@@ -186,7 +186,7 @@ input[type=number]{-moz-appearance:textfield}
 <div class="btns"><button class="p" type="submit">تم</button></div>
 </form></dialog>
 <script>
-const CATS=['الإيجار والفواتير','جمعية','حضانة مودي','دروس مودي','مواصلات الشغل','لحوم / فراخ','سوق','طلبات منزلية','كشف دكتور','أدوية','مواصلات مشاوير','إنترنت البيت والموبايل','اخري'];
+const CATS=['الإيجار والفواتير','جمعية','دراسة مودي','مواصلات الشغل','لحوم / فراخ','سوق','طلبات منزلية','كشف دكتور','أدوية','مواصلات مشاوير','إنترنت البيت والموبايل','اخري'];
 const $=id=>document.getElementById(id);
 const OTHER=CATS[CATS.length-1];
 const cfg=()=>JSON.parse(localStorage.getItem('cfg')||'{}');
@@ -200,6 +200,10 @@ const store=()=>localStorage.setItem('items',JSON.stringify(items));
 const synced=()=>{const c=cfg();return c.url&&c.key&&c.house};
 const H=()=>{const c=cfg();return{apikey:c.key,Authorization:'Bearer '+c.key,'Content-Type':'application/json'}};
 const base=()=>cfg().url.replace(/\/$/,'')+'/rest/v1/expenses';
+// merge the two old Modi categories into one, carrying their expenses over
+(function(){const MERGE={'حضانة مودي':'دراسة مودي','دروس مودي':'دراسة مودي'};let ch=false;
+  items.forEach(i=>{const m=MERGE[i.category];if(m){if(i.note===i.category)i.note=m;i.category=m;i.dirty=true;i.updated_at=new Date().toISOString();ch=true}});
+  if(ch)store();})();
 
 const INC_KEY='inc2';
 const iid=()=>Date.now().toString(36)+'-'+Math.random().toString(16).slice(2,8);
