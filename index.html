@@ -57,6 +57,15 @@ h2{font-size:15px;margin:0;font-weight:800}
 .htrack i.zero{opacity:.45}
 .hval{flex:0 0 auto;min-width:46px;text-align:left;font-size:11.5px;font-weight:800;direction:ltr}
 .hval.zero{color:var(--muted);font-weight:700}
+.catbtn{flex:0 0 auto;background:var(--bg);border:1px solid var(--line);color:var(--accent);font-family:inherit;font-weight:800;font-size:11px;padding:6px 10px;border-radius:999px}
+.newcat{width:100%;margin-top:9px;padding:10px;border-radius:14px;border:1px dashed var(--line);background:var(--bg);color:var(--accent);font-family:inherit;font-weight:800;font-size:13px}
+#catlist .irow{padding:9px 12px;margin-bottom:7px}
+#catlist .irow b{font-size:13.5px}
+#catlist .irow small{display:inline;margin:0 6px 0 0;font-size:11px}
+#catdlg[open]{display:flex;flex-direction:column;overflow:hidden}
+#catdlg form{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
+#catlist{flex:1;min-height:0;overflow:auto}
+#catdlg .addinc,#catdlg .btns{flex:0 0 auto}
 .cols .empty{width:100%;align-self:center}
 .hint{font-size:11px;color:var(--muted);text-align:center;margin-top:6px}
 .empty{color:var(--muted);text-align:center;padding:14px;font-size:13px}
@@ -78,7 +87,7 @@ h2{font-size:15px;margin:0;font-weight:800}
 .addinc{width:100%;margin-top:2px;padding:13px;border-radius:16px;border:1px dashed var(--line);background:var(--bg);color:var(--accent);font-family:inherit;font-weight:800;font-size:14px}
 .inctot{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:14px;font-weight:800;color:var(--accent)}
 .inctot b{direction:ltr;font-size:17px}
-dialog{border:0;padding:0;width:100%;max-width:560px;background:var(--card);color:var(--ink);border-radius:26px 26px 0 0;position:fixed;inset-inline:0;bottom:0;margin:0 auto;max-height:92vh;overflow:auto;box-shadow:0 -18px 50px rgba(8,24,26,.28)}
+dialog{border:0;padding:0;width:100%;max-width:560px;background:var(--card);color:var(--ink);border-radius:26px 26px 0 0;position:fixed;inset-inline:0;top:auto;bottom:0;margin:0 auto;max-height:calc(100dvh - 18px);overflow:auto;box-shadow:0 -18px 50px rgba(8,24,26,.28)}
 dialog::backdrop{background:rgba(8,24,26,.55)}
 dialog[open]{animation:up .2s ease-out}
 @keyframes up{from{transform:translateY(24px);opacity:.5}to{transform:none;opacity:1}}
@@ -136,7 +145,7 @@ input[type=number]{-moz-appearance:textfield}
 </div>
 <input id="rem" type="hidden" readonly value="0">
 <div class="card tap" id="chart">
-<div class="charthead"><h2>حسب الفئة</h2><em id="catcount"></em></div>
+<div class="charthead"><h2>حسب الفئة</h2><em id="catcount"></em><button type="button" class="catbtn" id="catopen">تعديل الفئات</button></div>
 <div class="cols" id="bycat"></div>
 <div class="hint" id="zerohint"></div>
 </div>
@@ -156,7 +165,7 @@ input[type=number]{-moz-appearance:textfield}
 <div class="grab"></div><h2>مصروف جديد</h2>
 <label>المبلغ</label><input id="amount" type="number" inputmode="decimal" step="any" min="0">
 <label>الموضوع (بيتكتب لوحده)</label><input id="note" maxlength="80" readonly inputmode="none" autocomplete="off" placeholder="اختار الفئة الأول">
-<label>الفئة</label><div class="cats" id="cats"></div><input id="other" placeholder="اكتب هي إيه" style="display:none;margin-top:8px" maxlength="40">
+<label>الفئة</label><div class="cats" id="cats"></div><button type="button" class="newcat" id="catnew">+ فئة جديدة</button><input id="other" placeholder="اكتب هي إيه" style="display:none;margin-top:8px" maxlength="40">
 <label>التاريخ (يوم/شهر/سنة)</label><div class="dt"><input id="date_txt" type="text" inputmode="numeric" placeholder="05/12/2026" maxlength="10" autocomplete="off" required><button type="button" id="date_pick" aria-label="اختيار من التقويم"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></button><input id="date" type="date" tabindex="-1" aria-hidden="true"></div>
 <div class="btns"><button type="button" class="s" id="cancel">إلغاء</button><button class="p" type="submit">حفظ</button></div>
 </form></dialog>
@@ -171,6 +180,17 @@ input[type=number]{-moz-appearance:textfield}
 <textarea id="bk" dir="ltr" rows="3" style="width:100%;box-sizing:border-box;font-size:12px" placeholder="اضغط تصدير هنا، وفي التطبيق التاني الصق النص واضغط استيراد"></textarea>
 <div class="btns"><button type="button" class="s" id="bk_exp">تصدير</button><button type="button" class="p" id="bk_imp">استيراد</button></div>
 <div class="btns"><button type="button" class="s" id="s_cancel">إلغاء</button><button class="p" type="submit">حفظ</button></div>
+</form></dialog>
+<dialog id="catdlg"><form method="dialog" id="cf">
+<div class="grab"></div>
+<h2>الفئات</h2>
+<div id="catlist"></div>
+<div id="catadd" style="display:none">
+<label>اسم الفئة</label><input id="cat_name" maxlength="30" autocomplete="off" placeholder="مثال: مدرسة">
+<div class="btns"><button type="button" class="s" id="cat_cancel">إلغاء</button><button type="button" class="p" id="cat_save">حفظ</button></div>
+</div>
+<button type="button" class="addinc" id="cat_add">+ فئة جديدة</button>
+<div class="btns"><button class="p" type="submit">تم</button></div>
 </form></dialog>
 <dialog id="incdlg"><form method="dialog" id="if">
 <div class="grab"></div>
@@ -187,9 +207,12 @@ input[type=number]{-moz-appearance:textfield}
 <div class="btns"><button class="p" type="submit">تم</button></div>
 </form></dialog>
 <script>
-const CATS=['الإيجار والفواتير','جمعية','دراسة مودي','مواصلات الشغل','لحوم / فراخ','سوق','طلبات منزلية','كشف دكتور','أدوية','مواصلات مشاوير','إنترنت البيت والموبايل','اخري'];
+const DEF_CATS=['الإيجار والفواتير','جمعية','دراسة مودي','مواصلات الشغل','لحوم / فراخ','سوق','طلبات منزلية','كشف دكتور','أدوية','مواصلات مشاوير','إنترنت البيت والموبايل','اخري'];
+let CATS=JSON.parse(localStorage.getItem('cats')||'null');
+if(!Array.isArray(CATS)||!CATS.length)CATS=DEF_CATS.slice();
+const saveCats=()=>localStorage.setItem('cats',JSON.stringify(CATS));
 const $=id=>document.getElementById(id);
-const OTHER=CATS[CATS.length-1];
+const OTHER=()=>CATS[CATS.length-1];
 const cfg=()=>JSON.parse(localStorage.getItem('cfg')||'{}');
 const saveCfg=c=>localStorage.setItem('cfg',JSON.stringify(c));
 let items=JSON.parse(localStorage.getItem('items')||'[]'); // includes unsynced
@@ -227,7 +250,7 @@ function render(){
   const tot=cur.reduce((a,i)=>a+Number(i.amount),0);
   renderInc(tot);
   $('mlabel').textContent=view.toLocaleDateString('ar-EG',{month:'long'})+' '+view.getFullYear();
-  const by={};CATS.forEach(c=>by[c]=0);cur.forEach(i=>by[i.category]=(by[i.category]||0)+Number(i.amount));
+  const by={};CATS.forEach(c=>by[c]=0);cur.forEach(i=>{if(!(i.category in by))by[i.category]=0;by[i.category]=(by[i.category]||0)+Number(i.amount)});
   const mx=Math.max(1,...Object.values(by));
   const ents=Object.entries(by).sort((a,b)=>b[1]-a[1]);
   const nz=ents.filter(([c,v])=>v>0);
@@ -263,7 +286,8 @@ async function sync(){
 const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(16).slice(2));
 const now=()=>new Date().toISOString();
 
-$('cats').innerHTML=CATS.map((c,i)=>`<label><input type="radio" name="cat" value="${c}"><span>${c}</span></label>`).join('');
+const renderChips=()=>{$('cats').innerHTML=CATS.map(c=>`<label><input type="radio" name="cat" value="${esc(c)}"><span>${esc(c)}</span></label>`).join('')};
+renderChips();
 $('other').addEventListener('input',()=>{$('note').value=$('other').value.trim()});
 const dmy=iso=>{if(!iso)return'';const p=iso.split('-');return p[2]+'/'+p[1]+'/'+p[0]};
 const toISO=t=>{const m=String(t).trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);if(!m)return'';let d=+m[1],mo=+m[2],y=+m[3];if(y<100)y+=2000;if(mo<1||mo>12||d<1||d>31)return'';const dt=new Date(y,mo-1,d);if(dt.getMonth()!==mo-1||dt.getDate()!==d)return'';return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')};
@@ -271,8 +295,8 @@ $('date').addEventListener('change',()=>{$('date_txt').value=dmy($('date').value
 $('date_txt').addEventListener('input',()=>{const iso=toISO($('date_txt').value);if(iso)$('date').value=iso});
 $('date_pick').onclick=()=>{const d=$('date');try{d.showPicker()}catch(e){d.click()}};
 $('add').onclick=()=>{$('f').reset();chk();$('date').value=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);$('date_txt').value=dmy($('date').value);$('dlg').showModal();setTimeout(()=>$('amount').focus(),50)};
-function chk(){const c=document.querySelector('[name=cat]:checked');$('other').style.display=(c&&c.value===OTHER)?'block':'none'}
-$('cats').addEventListener('change',()=>{const el=document.querySelector('[name=cat]:checked');if(!el)return;const c=el.value;$('other').value='';$('note').value=(c===OTHER?'':c);chk();if(c===OTHER)setTimeout(()=>$('other').focus(),50)});
+function chk(){const c=document.querySelector('[name=cat]:checked');$('other').style.display=(c&&c.value===OTHER())?'block':'none'}
+$('cats').addEventListener('change',()=>{const el=document.querySelector('[name=cat]:checked');if(!el)return;const c=el.value;$('other').value='';$('note').value=(c===OTHER()?'':c);chk();if(c===OTHER())setTimeout(()=>$('other').focus(),50)});
 $('cancel').onclick=()=>$('dlg').close();
 $('f').onsubmit=(ev)=>{
   ev.preventDefault();
@@ -283,12 +307,41 @@ $('f').onsubmit=(ev)=>{
   const iso=toISO($('date_txt').value)||$('date').value;
   if(!iso){alert('اكتب التاريخ بالشكل يوم/شهر/سنة، مثال 05/12/2026');return}
   const cat=catEl.value;
-  const note=(cat===OTHER)?$('other').value.trim():cat;
-  if(!note){alert(cat===OTHER?'اكتب إيه اللي اتصرف':'اختار الفئة الأول');return}
+  const note=(cat===OTHER())?$('other').value.trim():cat;
+  if(!note){alert(cat===OTHER()?'اكتب إيه اللي اتصرف':'اختار الفئة الأول');return}
   items.push({id:uid(),amount:amount,category:cat,spent_on:iso,note:note,who:'',deleted:false,updated_at:now(),dirty:true});
   store();render();sync();
   $('dlg').close();
 };
+let editCat=null;
+function renderCatMgr(){
+  $('catlist').innerHTML=CATS.map(c=>{const n=items.filter(i=>!i.deleted&&i.category===c).length;
+    return `<div class="irow"><div><b>${esc(c)}</b><small>${n} مصروف</small></div><button type="button" data-r="${esc(c)}">تعديل الاسم</button></div>`}).join('');
+}
+function openCats(){editCat=null;$('catadd').style.display='none';renderCatMgr();$('catdlg').showModal();setTimeout(()=>{try{document.activeElement.blur()}catch(e){}},0)}
+function addCat(v){
+  v=String(v||'').trim();if(!v)return alert('اكتب اسم الفئة');
+  if(CATS.some(c=>c===v))return alert('الاسم ده موجود بالفعل');
+  CATS.splice(CATS.length-1,0,v);saveCats();renderChips();renderCatMgr();render();
+}
+function renameCat(oldName,v){
+  v=String(v||'').trim();if(!v)return alert('اكتب اسم الفئة');
+  if(v===oldName)return;
+  if(CATS.some(c=>c===v))return alert('الاسم ده موجود بالفعل');
+  const i=CATS.indexOf(oldName);if(i<0)return;
+  CATS[i]=v;saveCats();
+  let ch=false;
+  items.forEach(it=>{if(it.category===oldName){if(it.note===oldName)it.note=v;it.category=v;it.dirty=true;it.updated_at=new Date().toISOString();ch=true}});
+  if(ch)store();
+  renderChips();renderCatMgr();render();sync();
+}
+$('catopen').onclick=e=>{e.stopPropagation();openCats()};
+$('catnew').onclick=e=>{e.preventDefault();openCats()};
+$('cat_add').onclick=()=>{editCat=null;$('cat_name').value='';$('catadd').style.display='block';$('cat_name').focus()};
+$('cat_cancel').onclick=()=>{editCat=null;$('catadd').style.display='none'};
+$('catlist').onclick=e=>{const n=e.target.dataset.r;if(!n)return;editCat=n;$('cat_name').value=n;$('catadd').style.display='block';$('cat_name').focus()};
+$('cat_save').onclick=()=>{const v=$('cat_name').value;if(editCat)renameCat(editCat,v);else addCat(v);editCat=null;$('catadd').style.display='none'};
+
 let editing=null;
 function renderIncomes(){
   $('inclist').innerHTML=incomes.length?incomes.map(i=>`<div class="irow"><div><b>${esc(i.name)}</b><small>يوم ${i.day} من الشهر</small></div><div><span class="amt">${fmt(i.amount)}</span><button type="button" data-e="${i.id}">تعديل</button><button type="button" data-x="${i.id}">حذف</button></div></div>`).join(''):'<div class="empty">مفيش دخل مسجل</div>';
@@ -321,8 +374,8 @@ const openSet=()=>{const c=cfg();$('s_house').value=c.house||'';$('s_url').value
 $('tabset').onclick=openSet;
 $('s_cancel').onclick=()=>$('set').close();
 $('sf').onsubmit=()=>{saveCfg({house:$('s_house').value.trim(),url:$('s_url').value.trim(),key:$('s_key').value.trim()});items.forEach(i=>i.dirty=true);store();sync()};
-$('bk_exp').onclick=()=>{$('bk').value=JSON.stringify({app:'masrofy',items:items,incomes:incomes});$('bk').select();try{document.execCommand('copy')}catch(e){}alert('النسخة اتنسخت. الصقها في التطبيق التاني')};
-$('bk_imp').onclick=()=>{let o=null;try{o=JSON.parse($('bk').value)}catch(e){}if(!o||!Array.isArray(o.items))return alert('النص مش صح');const m={};items.forEach(i=>m[i.id]=i);let n=0;o.items.forEach(i=>{if(!i||!i.id||!i.spent_on)return;const c=m[i.id];if(!c||String(i.updated_at||'')>=String(c.updated_at||'')){m[i.id]=i;n++}});items=Object.values(m);if(Array.isArray(o.incomes)&&o.incomes.length){incomes=o.incomes;saveIncomes()}store();render();alert('اتضاف '+n+' مصروف')};
+$('bk_exp').onclick=()=>{$('bk').value=JSON.stringify({app:'masrofy',items:items,incomes:incomes,cats:CATS});$('bk').select();try{document.execCommand('copy')}catch(e){}alert('النسخة اتنسخت. الصقها في التطبيق التاني')};
+$('bk_imp').onclick=()=>{let o=null;try{o=JSON.parse($('bk').value)}catch(e){}if(!o||!Array.isArray(o.items))return alert('النص مش صح');const m={};items.forEach(i=>m[i.id]=i);let n=0;o.items.forEach(i=>{if(!i||!i.id||!i.spent_on)return;const c=m[i.id];if(!c||String(i.updated_at||'')>=String(c.updated_at||'')){m[i.id]=i;n++}});items=Object.values(m);if(Array.isArray(o.incomes)&&o.incomes.length){incomes=o.incomes;saveIncomes()}if(Array.isArray(o.cats)&&o.cats.length){CATS=o.cats;saveCats();renderChips()}store();render();alert('اتضاف '+n+' مصروف')};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 setInterval(sync,20000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
